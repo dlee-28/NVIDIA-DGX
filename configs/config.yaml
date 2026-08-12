@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# Configuration for wafer defect classification training
+# ---------------------------------------------------------------------------
+
+data:
+  raw_pickle_path: "data/raw/LSWMD.pkl"
+  cache_dir: "data/cache"
+  image_size: 64                 # wafer maps resized to image_size x image_size
+  val_fraction: 0.1
+  test_fraction: 0.1
+  num_workers: 8
+  seed: 42
+  class_names:
+    - "Center"
+    - "Donut"
+    - "Edge-Loc"
+    - "Edge-Ring"
+    - "Loc"
+    - "Random"
+    - "Scratch"
+    - "Near-full"
+    - "none"
+
+model:
+  arch: "resnet50_cbam"          # resnet50_cbam | resnet18_cbam
+  in_channels: 1
+  num_classes: 9
+  cbam_reduction_ratio: 16
+  dropout: 0.2
+
+loss:
+  type: "focal"                  # focal | cross_entropy
+  gamma: 2.0
+  alpha_mode: "inverse_freq"     # inverse_freq | uniform | manual
+  label_smoothing: 0.0
+
+sampler:
+  strategy: "dynamic_balanced"   # dynamic_balanced | weighted | uniform
+  min_class_weight: 1.0
+  max_class_weight: 20.0
+  recall_ema_momentum: 0.6       # smooths epoch-to-epoch recall used for re-weighting
+
+train:
+  epochs: 60
+  batch_size: 256                # per-GPU batch size (8 GPUs -> effective 2048)
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  optimizer: "adamw"
+  scheduler: "cosine"
+  warmup_epochs: 3
+  grad_clip_norm: 5.0
+  amp: true
+  early_stopping_patience: 10
+  checkpoint_dir: "checkpoints"
+  best_metric: "macro_f1"
+  log_interval: 50
+  resume_from: null
+
+wandb:
+  enabled: true
+  project: "semiconductor-wafer-defect-cnn"
+  entity: null
+  run_name: "resnet50-cbam-focal-dynamic-sampling"
+  tags: ["ddp", "cbam", "focal-loss", "wm811k"]
