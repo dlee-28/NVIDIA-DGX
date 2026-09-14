@@ -1,0 +1,22 @@
+services:
+  wafer-defect-cnn:
+    build: .
+    image: wafer-defect-cnn:latest
+    shm_size: "32gb"
+    ipc: host
+    environment:
+      - WANDB_API_KEY=${WANDB_API_KEY}
+      - WANDB_PROJECT=semiconductor-wafer-defect-cnn
+      - NCCL_DEBUG=WARN
+    volumes:
+      - ./data:/workspace/data
+      - ./checkpoints:/workspace/checkpoints
+      - ./assets:/workspace/assets
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    command: ["scripts/train_ddp.sh"]
